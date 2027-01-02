@@ -942,6 +942,54 @@
         [...[392, 392, 523].map((f, i) => N(f, f, 0.14, Q, 0.06, i * 130)), ...[659, 784, 1047].map((f) => N(f, f, 0.9, W, 0.04, 420)), N(150, 35, 1.1, T, 0.17, 420), ...[1568, 2093, 2637, 3136].map((f, i) => N(f, f, 0.3, T, 0.04, 800 + i * 90))],
       ][k] || []);
     }
+    bossVoice(msg) { // âm thanh riêng cho từng boss và từng chiêu
+      const S = "sine", Q = "square", T = "triangle", W = "sawtooth",
+        N = (f, g, d, w, v, m = 0) => [f, g, d, w, v, m],
+        many = (n, gap, fn) => Array.from({ length: n }, (_, i) => fn(i, i * gap)),
+        roar = (f, m = 0) => [N(f, f * 0.45, 0.9, W, 0.12, m), N(f * 1.5, f * 0.6, 0.7, Q, 0.06, m + 60), N(f / 2, 40, 1.1, T, 0.17, m)],
+        table = [
+          // Nham Vương: đá và magma
+          ["THIÊN THẠCH", [...many(4, 150, (i, m) => N(1500 - i * 150, 150, 0.35, W, 0.06, m)), N(130, 30, 0.9, T, 0.17, 650)], 650],
+          ["VÒNG LỬA", [N(150, 900, 0.5, W, 0.09), N(900, 125, 0.6, Q, 0.06, 450)], 450],
+          ["ĐẤT NỨT", [...many(6, 130, (i, m) => N(200 - i * 14, 35, 0.22, Q, 0.1, m))], 300],
+          ["NHAM VƯƠNG NỔI", roar(240), 200],
+          // Hỏa Ma Thần: quỷ gầm, xích, cánh, búa
+          ["LỒNG LỬA", [...many(5, 80, (i, m) => N(2300, 1700, 0.06, Q, 0.04, m)), ...roar(180, 420)], 500],
+          ["CÁNH LỬA", [...many(4, 170, (i, m) => N(220, 1100 + i * 200, 0.16, W, 0.08, m))], 700],
+          ["BÚA GIÁNG", [N(200, 1400, 0.8, W, 0.07), N(140, 30, 1, T, 0.18, 1150), N(2000, 300, 0.2, Q, 0.06, 1150)], 1150],
+          ["TƯỜNG LỬA", [...many(6, 300, (i, m) => N(160 + i * 25, 60, 0.35, W, 0.1, m))], 850],
+          ["MA THẦN CUỒNG", [...roar(200), ...roar(300, 500)], 500],
+          // Thủy Long: nước
+          ["CỘT NƯỚC", [...many(3, 140, (i, m) => N(200, 900 + i * 200, 0.3, S, 0.11, m))], 500],
+          ["XOÁY NƯỚC", [...many(6, 110, (i, m) => N(i % 2 ? 300 : 650, i % 2 ? 650 : 300, 0.12, S, 0.1, m))]],
+          ["SÓNG THẦN", [N(125, 500, 0.8, W, 0.08), N(500, 130, 0.9, T, 0.12, 600)], 600],
+          ["LẶN XUỐNG", [N(900, 125, 0.6, S, 0.12), N(160, 700, 0.4, T, 0.1, 700)], 900],
+          ["THỦY LONG NỔI", roar(380), 300],
+          // Hải Long Vương: long ngâm, đinh ba, bão
+          ["LONG CUỘN", [...many(9, 90, (i, m) => N(260 + i * 110, 200 + i * 110, 0.18, S, 0.09, m)), N(140, 40, 0.8, T, 0.14, 800)], 900],
+          ["ĐINH BA", [...many(3, 120, (i, m) => N(2600, 500, 0.18, W, 0.07, m)), N(180, 45, 0.6, T, 0.16, 380)], 380],
+          ["HỒNG THỦY", [N(125, 700, 1.2, W, 0.08), N(200, 1000, 1, S, 0.07, 150), N(700, 120, 1, T, 0.14, 1000)], 1000],
+          ["MẮT BÃO", [N(1200, 130, 1.3, S, 0.1), N(1500, 2600, 0.5, Q, 0.03, 800), N(150, 35, 1, T, 0.18, 1400)], 1400],
+          ["VƯƠNG CUỒNG", [...roar(420), ...roar(260, 450)], 450],
+          // tiếng xuất hiện của từng boss
+          ["NHAM VƯƠNG đã", roar(170), 300],
+          ["MA THẦN đã", [...roar(150), ...roar(220, 600), N(150, 35, 1.2, T, 0.18, 1200)], 1200],
+          ["THỦY LONG đã", [N(300, 900, 0.5, S, 0.1), ...roar(340, 400)]],
+          ["LONG VƯƠNG đã", [N(200, 800, 0.7, S, 0.1), ...roar(460, 500), ...roar(230, 1100)], 1100],
+          ["HỎA LONG đã", roar(320), 200],
+          ["BĂNG ĐẾ đã", [...many(6, 90, (i, m) => N(2800 - i * 250, 2800 - i * 250, 0.3, T, 0.06, m)), ...roar(200, 500)]],
+          ["ĐỘC VƯƠNG đã", [...many(7, 100, (i, m) => N(300 + (i % 3) * 130, 130, 0.1, Q, 0.06, m)), ...roar(190, 650)]],
+          ["HẮC ÁM đã", [N(900, 125, 1.2, W, 0.07), ...roar(140, 700)], 700],
+        ],
+        hit = table.find(([key]) => msg.includes(key));
+      if (!hit) return;
+      this.seq(hit[1]);
+      hit[2] !== void 0 && setTimeout(() => this.explosion(1.5), hit[2]);
+    }
+    hammer() { // Hỏa Ma Thần đập búa
+      this.seq([[300, 700, 0.3, "sawtooth", 0.06], [140, 30, 0.6, "triangle", 0.18, 500], [900, 120, 0.2, "square", 0.08, 500]]);
+      setTimeout(() => this.explosion(1.2), 500);
+    }
     mid(k) {
       const now = performance.now();
       this.lastMid || (this.lastMid = {});
@@ -7965,7 +8013,7 @@ Chưa tải được bảng xếp hạng.`;
     }
     // Hỏa Ma Thần đi bộ áp sát người chơi gần nhất
     if (e.boss && e.name === DM.n) {
-      if (i > 80) ((e.x += Math.cos(s) * T.SPEED * 0.65 * t), (e.y += Math.sin(s) * T.SPEED * 0.65 * t), (e.dir = s));
+      if (i > 80) ((e.x += Math.cos(s) * T.SPEED * 0.55 * t), (e.y += Math.sin(s) * T.SPEED * 0.55 * t), (e.dir = s));
       return;
     }
     // boss dung nham tuần tra khắp map, lội qua dung nham và vượt vật cản
@@ -8241,7 +8289,19 @@ Chưa tải được bảng xếp hạng.`;
     e.rc = e.recoil || 0;
     const walk = t - (e.walkT || 0) < 0.15, u = (t - (e.swingT || 0)) / 0.8,
       swing = u < 0.6 ? (-0.8 * u) / 0.6 : u < 1 ? -0.8 + (2.6 * (u - 0.6)) / 0.4 : 0;
-    walk && l.translate(0, -Math.abs(Math.cos(t * 7)) * 3);
+    const beat = Math.sin(t * 4.5);
+    if (walk) { // dậm chân xuống đất: sóng lửa lan dưới chân
+      const hit = 1 - Math.abs(beat);
+      if (Math.abs(Math.cos(t * 4.5)) > 0.75) {
+        l.strokeStyle = `rgba(255,150,0,${hit * 0.8})`; l.lineWidth = 3;
+        l.beginPath(); l.ellipse(0, 44, 26 + hit * 30, 7 + hit * 8, 0, 0, TAU); l.stroke();
+      }
+      l.translate(beat * 2.5, -Math.abs(Math.cos(t * 4.5)) * 5);
+      l.rotate(beat * 0.045);
+    }
+    // áo choàng lửa tung bay sau lưng
+    const fl = Math.sin(t * 5) * 5;
+    path([[-24, -34], [24, -34], [40 + fl, 36], [24, 26], [14 + fl, 46], [0, 30], [-14 + fl, 46], [-24, 26], [-40 + fl, 36]], "rgba(190,25,0,0.85)");
     for (const m of [-1, 1]) { // cánh lửa vỗ
       l.save(); l.scale(m, 1); l.rotate(Math.sin(t * 4) * 0.12);
       path([[14, -28], [46, -68], [82, -62], [64, -46], [76, -30], [54, -28], [58, -8], [20, -10]], "rgba(255,80,0,0.75)");
@@ -8249,7 +8309,7 @@ Chưa tải được bảng xếp hạng.`;
     }
     for (const m of [-1, 1]) { // chân, tay, nắm đấm, sừng
       l.save(); l.scale(m, 1);
-      const step = walk ? Math.sin(t * 7) * m : 0, lift = Math.max(0, step) * 10, dx = step * 5;
+      const step = walk ? Math.sin(t * 4.5) * m : 0, lift = Math.max(0, step) * 14, dx = step * 3 + 4;
       path([[5, 14], [22, 14], [28 + dx, 44 - lift], [10 + dx, 44 - lift]], "#2b1410");
       path([[20, -30], [40, -26], [50, -2 + m * sw], [36, 2 + m * sw], [18, -12]], "#3a1a12");
       dot(45, 9 + m * sw, 12, "#57200f"); dot(45, 9 + m * sw, 5, glow);
@@ -8275,6 +8335,10 @@ Chưa tải được bảng xếp hạng.`;
     for (const m of [-1, 1]) { // nanh
       path([[m * 10, -36], [m * 6, -35], [m * 7, -29]], "#fff");
       path([[m * 5, -29], [m * 2, -30], [m * 3, -35]], "#fff");
+    }
+    for (let i = -2; i <= 2; i++) { // vương miện lửa
+      const h = 16 - Math.abs(i) * 3 + Math.sin(t * 9 + i * 2) * 4;
+      path([[i * 6 - 4, -53], [i * 7, -54 - h], [i * 6 + 4, -53]], "#ffb000");
     }
     for (let i = 0; i < 8; i++) { // tàn lửa
       const u = (t * 0.7 + i / 8) % 1;
@@ -8979,6 +9043,8 @@ Chưa tải được bảng xếp hạng.`;
       );
       return;
     }
+    e[0] === "m" && A.bossVoice(String(e[1]));
+    e[0] === "lm" && e[3] === 100 && !e[5] && !e[6] && Qin(e[1], e[2]) && A.hammer();
     if (e[0] === "s") {
       const t = f.players.get(e[2]);
       if (!t) return;
