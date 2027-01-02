@@ -916,14 +916,31 @@
       );
       (k === 0 || k === 4 || k === 6 || k === 9) && this.explosion(0.4);
     }
-    slay(k) {
-      const b = [440, 370, 494, 880, 220, 660, 330, 165, 523, 392][k] || 440;
+    slay(k) { // tiếng hạ gục riêng cho xe 21-30, càng cao càng cầu kỳ
+      const S = "sine", Q = "square", T = "triangle", W = "sawtooth",
+        N = (f, g, d, w, v, m = 0) => [f, g, d, w, v, m];
       this.seq([
-        [b, b, 0.14, "square", 0.06, 120],
-        [b * 1.25, b * 1.25, 0.14, "square", 0.06, 250],
-        [b * 1.5, b * 1.5, 0.16, "square", 0.06, 380],
-        [b * 2, b * 2, 0.45, "triangle", 0.09, 520],
-      ]);
+        // 21 Phượng Hoàng: tiếng rít bốc cao
+        [N(400, 1600, 0.3, W, 0.06), N(1600, 700, 0.35, T, 0.07, 260)],
+        // 22 Nhện: lách cách rồi cắn
+        [...[0, 55, 110, 165].map((m) => N(1900, 900, 0.04, Q, 0.05, m)), N(500, 90, 0.3, W, 0.08, 240)],
+        // 23 Đĩa Bay: sóng ngân lượn
+        [...[0, 1, 2, 3, 4].map((i) => N(i % 2 ? 1300 : 500, i % 2 ? 500 : 1300, 0.12, S, 0.08, i * 100))],
+        // 24 Pha Lê: chuông thủy tinh
+        [...[1047, 1319, 1568, 2093, 2637].map((f, i) => N(f, f, 0.35, T, 0.06, i * 70))],
+        // 25 Ngọc Long: cồng trầm và ngũ cung
+        [N(160, 120, 0.9, T, 0.14), N(320, 300, 0.7, S, 0.07), ...[523, 587, 784, 880, 1175].map((f, i) => N(f, f, 0.22, S, 0.07, 150 + i * 90))],
+        // 26 Samurai: nhát kiếm và trống trận
+        [N(3200, 400, 0.14, W, 0.07), N(2600, 2500, 0.3, T, 0.04, 130), ...[300, 450, 680].map((m) => N(190, 60, 0.18, T, 0.16, m)), N(880, 880, 0.4, Q, 0.04, 760)],
+        // 27 Tesla: tia điện và sấm
+        [...[2400, 700, 3000, 900, 2700, 500].map((f, i) => N(f, f * 0.4, 0.05, W, 0.06, i * 45)), N(220, 40, 0.7, W, 0.13, 300), N(1500, 3000, 0.25, Q, 0.03, 480)],
+        // 28 Hố Đen: hút sâu rồi nổ
+        [N(1800, 130, 0.8, S, 0.09), N(900, 125, 0.8, W, 0.05), N(60, 900, 0.35, T, 0.07, 500), N(200, 30, 0.8, Q, 0.12, 860), N(140, 40, 1, T, 0.16, 860)],
+        // 29 Thiên Sứ: hợp xướng thăng thiên
+        [...[523, 659, 784].map((f) => N(f, f, 0.8, S, 0.06)), ...[784, 988, 1175].map((f) => N(f, f, 0.9, S, 0.05, 420)), N(2093, 2093, 0.9, T, 0.04, 700), N(2637, 3136, 0.6, S, 0.035, 900)],
+        // 30 Hoàng Đế: kèn khải hoàn và đại pháo
+        [...[392, 392, 523].map((f, i) => N(f, f, 0.14, Q, 0.06, i * 130)), ...[659, 784, 1047].map((f) => N(f, f, 0.9, W, 0.04, 420)), N(150, 35, 1.1, T, 0.17, 420), ...[1568, 2093, 2637, 3136].map((f, i) => N(f, f, 0.3, T, 0.04, 800 + i * 90))],
+      ][k] || []);
     }
     mid(k) {
       const now = performance.now();
@@ -4166,7 +4183,8 @@
         n,
       ),
         zt++,
-        mn++);
+        mn++,
+        Ye >= 20 && A.slay(Ye - 20));
       const a =
         e.type === "boss"
           ? 220
@@ -5716,7 +5734,9 @@
           l.restore());
       }
     (je.forEach(sa), K === "pvp" && La(), drawDeathFx(), hasBigVolcano() && drawEruption(), K === "pvp" && drawMeteors(), drawHitFx(), Kd());
+    const mo = l.getTransform();
     for (const o of oe)
+      if (onScreen(o.x, o.y, o.r + 8, mo))
       (l.save(),
         (l.globalAlpha = Math.max(0, o.life / o.maxLife) * 0.75),
         (l.strokeStyle = `rgba(${o.color},0.9)`),
@@ -5744,7 +5764,9 @@
         l.fill());
     }
     ((l.globalAlpha = 1), l.save(), (l.globalCompositeOperation = "lighter"));
+    const mg = l.getTransform();
     for (const o of G) {
+      if (!onScreen(o.x, o.y, o.r * 2 + 30, mg)) continue;
       const s = Math.max(0, o.life / o.maxLife);
       ((l.globalAlpha = 0.42 * s),
         l.drawImage(
@@ -6981,7 +7003,7 @@ Chưa tải được bảng xếp hạng.`;
       String(e || "")
         .replace(/[\u0000-\u001f]/g, "")
         .trim()
-        .slice(0, 12) || "Lính",
+        .slice(0, String(e).startsWith("☠ ") ? 24 : 12) || "Lính",
     B = (e, t, n) => Math.max(t, Math.min(n, Math.floor(Number(e)) || 0)),
     on = (e, t) => (Number.isFinite(Number(e)) ? Number(e) : t),
     an = () => ({
@@ -7961,7 +7983,7 @@ Chưa tải được bảng xếp hạng.`;
   const LB = { n: "☠ NHAM VƯƠNG", t: 16, hp: 2800, k: "#ff6a00", s: 2, q: 0, own: !0, lava: !0 };
   // thiên thạch và vũng dung nham: mọi máy cùng giữ danh sách, chủ phòng tính sát thương
   const lavaHaz = [];
-  const DM = { n: "☠ HỎA MA THẦN", t: 16, hp: 5200, k: "#ff2a00", s: 2.5, q: 0, own: !0, lava: !0, demon: !0 };
+  const DM = { n: "☠ HỎA MA THẦN", t: 16, hp: 3500, k: "#ff2a00", s: 2.5, q: 0, own: !0, lava: !0, demon: !0 };
   const POOL_TIME = 5;
   function lavaShot(e, q, v, kind = 1) {
     f.bullets.push({
@@ -7982,7 +8004,57 @@ Chưa tải được bảng xếp hạng.`;
     for (const d of [-0.2, 0, 0.2]) lavaShot(e, e.turretDir + d, 290, bk(e).river ? 2 : 1);
     ((e.cd = 1.2), J(["s", e.tank, e.id]));
   }
+  // bộ chiêu riêng của Hỏa Ma Thần
+  function demonTick(b, dt) {
+    if (b.leap) { // đang nhảy bổ tới chỗ đã báo trước
+      if ((b.leap.t -= dt) <= 0) {
+        ((b.x = b.leap.x), (b.y = b.leap.y), (b.leap = null), b.seq++, (b.movedAt = performance.now()));
+        J(["i", Math.round(b.x), Math.round(b.y), DM.t, 2]);
+      }
+      return;
+    }
+    const rage = b.hp < DM.hp / 2;
+    if (rage && !b.rage) ((b.rage = !0), J(["m", "👹 HỎA MA THẦN CUỒNG NỘ!"]));
+    b.sk = (b.sk === void 0 ? 2.5 : b.sk) - dt;
+    if (b.sk > 0) return;
+    const foes = [...f.players.values()].filter((p) => p !== b && p.hp > 0 && Math.hypot(p.x - b.x, p.y - b.y) < 760);
+    if (!foes.length) return void (b.sk = 1);
+    ((b.sk = rage ? 3 : 4.2), (b.use = (b.use || 0) + 1));
+    const strike = (x, y, r, delay, pool) => J(["lm", Math.round(x), Math.round(y), r, delay, pool]);
+    const pick = () => foes[Math.floor(Math.random() * foes.length)];
+    const kind = (b.use - 1) % 4;
+    if (kind === 0) { // vòng lửa nhốt người chơi, chừa cửa thoát
+      J(["m", "⛓ LỒNG LỬA ĐỊA NGỤC!"]);
+      for (const p of foes) {
+        const gap = Math.floor(Math.random() * 10);
+        for (let i = 0; i < 10; i++)
+          (i - gap + 10) % 10 > (rage ? 1 : 2) &&
+            strike(p.x + Math.cos((i * Math.PI) / 5) * 105, p.y + Math.sin((i * Math.PI) / 5) * 105, 34, 0.9, 1);
+        strike(p.x, p.y, 60, 2.1, 0);
+      }
+    } else if (kind === 1) { // hai cánh quạt đạn xoắn ốc
+      J(["m", "🦇 CÁNH LỬA XOẮN ỐC!"]);
+      const arms = rage ? 3 : 2;
+      for (let a = 0; a < arms; a++)
+        for (let i = 0; i < 10; i++) lavaShot(b, (a / arms) * Math.PI * 2 + i * 0.22 + b.use, 140 + i * 18);
+      J(["s", b.tank, b.id]);
+    } else if (kind === 2) { // nhảy bổ búa xuống
+      J(["m", "🔨 BÚA GIÁNG THIÊN!"]);
+      const p = pick();
+      strike(p.x, p.y, rage ? 150 : 120, 1.2, 1);
+      J(["i", Math.round(b.x), Math.round(b.y), DM.t, 2]);
+      b.leap = { x: p.x, y: p.y, t: 1.2 };
+    } else { // bức tường lửa tràn tới, có một khe hở
+      J(["m", "🔥 TƯỜNG LỬA TRÀN TỚI!"]);
+      const p = pick(), q = Math.atan2(p.y - b.y, p.x - b.x), hole = Math.floor(Math.random() * 7) - 3;
+      for (let row = 1; row <= (rage ? 6 : 4); row++)
+        for (let i = -4; i <= 4; i++)
+          Math.abs(i - hole) > 1 &&
+            strike(b.x + Math.cos(q) * row * 85 - Math.sin(q) * i * 65, b.y + Math.sin(q) * row * 85 + Math.cos(q) * i * 65, 36, 0.5 + row * 0.35, 0);
+    }
+  }
   function lavaBossTick(b, dt) {
+    if (b.name === DM.n) return demonTick(b, dt);
     const king = b.name === DM.n, rage = b.hp < bk(b).hp / 2;
     if (rage && !b.rage) ((b.rage = !0), J(["m", king ? "👹 HỎA MA THẦN CUỒNG NỘ!" : "🔥 NHAM VƯƠNG NỔI ĐIÊN!"]));
     b.sk = (b.sk === void 0 ? 2.5 : b.sk) - dt;
@@ -8044,8 +8116,8 @@ Chưa tải được bảng xếp hạng.`;
     }
   }
   // bỏ qua những thứ nằm ngoài màn hình (hình ảnh trong màn giữ nguyên)
-  function onScreen(x, y, r) {
-    const m = l.getTransform(), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f,
+  function onScreen(x, y, r, m = l.getTransform()) {
+    const X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f,
       R = r * Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
     return X + R > 0 && Y + R > 0 && X - R < l.canvas.width && Y - R < l.canvas.height;
   }
@@ -8256,7 +8328,7 @@ Chưa tải được bảng xếp hạng.`;
   }
   // ===== BOSS SÔNG (chỉ map cổ điển online) =====
   const RB = { n: "☠ THỦY LONG", t: 17, hp: 2600, k: "#22d3ee", s: 2, q: 0, own: !0, river: !0 };
-  const DK = { n: "☠ HẢI LONG VƯƠNG", t: 17, hp: 4800, k: "#a855f7", s: 2.5, q: 0, own: !0, river: !0, king: !0 };
+  const DK = { n: "☠ HẢI LONG VƯƠNG", t: 17, hp: 3500, k: "#a855f7", s: 2.5, q: 0, own: !0, river: !0, king: !0 };
   const isWater = (x, y) => {
     const r = O[Math.floor(y / c)];
     return !!r && r[Math.floor(x / c)] === 8;
@@ -8276,7 +8348,52 @@ Chưa tải được bảng xếp hạng.`;
     const list = near.length ? near : all;
     return list[Math.floor(Math.random() * list.length)];
   }
+  // bộ chiêu riêng của Hải Long Vương
+  function kingTick(b, dt) {
+    const rage = b.hp < DK.hp / 2;
+    if (rage && !b.rage) ((b.rage = !0), J(["m", "🔱 HẢI LONG VƯƠNG CUỒNG NỘ!"]));
+    b.sk = (b.sk === void 0 ? 2.5 : b.sk) - dt;
+    if (b.sk > 0) return;
+    const foes = [...f.players.values()].filter((p) => p !== b && p.hp > 0 && Math.hypot(p.x - b.x, p.y - b.y) < 760);
+    if (!foes.length) return void (b.sk = 1);
+    ((b.sk = rage ? 3 : 4.2), (b.use = (b.use || 0) + 1));
+    const strike = (x, y, r, delay, pool) => J(["lm", Math.round(x), Math.round(y), r, delay, pool, 1]);
+    const pick = () => foes[Math.floor(Math.random() * foes.length)];
+    const kind = (b.use - 1) % 4;
+    if (kind === 0) { // cột nước nở dần theo hình xoắn ốc
+      J(["m", "🌀 LONG CUỘN XOẮN ỐC!"]);
+      const arms = rage ? 3 : 2;
+      for (let a = 0; a < arms; a++)
+        for (let i = 1; i <= 9; i++) {
+          const q = (a / arms) * Math.PI * 2 + i * 0.5 + b.use;
+          strike(b.x + Math.cos(q) * (40 + i * 42), b.y + Math.sin(q) * (40 + i * 42), 40, 0.5 + i * 0.18, 0);
+        }
+    } else if (kind === 1) { // đinh ba: ba luồng đạn thẳng
+      J(["m", "🔱 ĐINH BA HẢI VƯƠNG!"]);
+      for (const p of foes) {
+        const q = Math.atan2(p.y - b.y, p.x - b.x);
+        for (const off of [-0.35, 0, 0.35])
+          for (let i = 0; i < (rage ? 5 : 3); i++) lavaShot(b, q + off, 190 + i * 35, 2);
+      }
+      J(["s", b.tank, b.id]);
+    } else if (kind === 2) { // bức sóng tràn từ sau lưng mục tiêu, chừa khe hở
+      J(["m", "🌊 ĐẠI HỒNG THỦY!"]);
+      const p = pick(), q = Math.random() * Math.PI * 2, hole = Math.floor(Math.random() * 11) - 5;
+      for (let i = -8; i <= 8; i++)
+        Math.abs(i - hole) > 1 &&
+          lavaShot({ x: p.x - Math.cos(q) * 340 - Math.sin(q) * i * 34, y: p.y - Math.sin(q) * 340 + Math.cos(q) * i * 34, id: b.id, tank: b.tank }, q, rage ? 230 : 180, 2);
+    } else { // mắt bão hút người chơi, sét nước giáng quanh rìa
+      J(["m", "👁 MẮT BÃO ĐẠI DƯƠNG!"]);
+      const p = pick();
+      strike(p.x, p.y, 140, 1.4, 1);
+      for (let i = 0; i < (rage ? 10 : 6); i++) {
+        const q = (i / (rage ? 10 : 6)) * Math.PI * 2;
+        strike(p.x + Math.cos(q) * 210, p.y + Math.sin(q) * 210, 48, 2 + i * 0.12, 0);
+      }
+    }
+  }
   function riverBossTick(b, dt) {
+    if (b.name === DK.n) return kingTick(b, dt);
     if (b.dive) { // đang lặn: hết giờ thì trồi lên ở chỗ đã báo trước
       if ((b.dive.t -= dt) <= 0) {
         ((b.x = b.dive.x), (b.y = b.dive.y), (b.dive = null), b.seq++, (b.movedAt = performance.now()));
@@ -9517,9 +9634,12 @@ Chưa tải được bảng xếp hạng.`;
         }));
   }
   function Aa() {
-    if (f)
+    if (f) {
+      const mb = l.getTransform();
       for (const e of f.bullets)
+        if (onScreen(e.x, e.y, 120, mb))
         e.lv === 2 ? drawWaterBall(e) : e.lv ? drawFireball(e) : Qn(l, e.tk || 0, e.x, e.y, Math.atan2(e.vy, e.vx), yt);
+    }
   }
   function Ta(e, t) {
     let n = e.length - 1;
