@@ -7963,6 +7963,11 @@ Chưa tải được bảng xếp hạng.`;
           ? s + (Math.random() < 0.5 ? 1.6 : -1.6)
           : s + (Math.random() - 0.5) * 1.2;
     }
+    // Hỏa Ma Thần đi bộ áp sát người chơi gần nhất
+    if (e.boss && e.name === DM.n) {
+      if (i > 80) ((e.x += Math.cos(s) * T.SPEED * 0.65 * t), (e.y += Math.sin(s) * T.SPEED * 0.65 * t), (e.dir = s));
+      return;
+    }
     // boss dung nham tuần tra khắp map, lội qua dung nham và vượt vật cản
     if (e.boss && bk(e).lava) {
       let g = n.roam;
@@ -8001,6 +8006,14 @@ Chưa tải được bảng xếp hạng.`;
     });
   }
   function lavaFire(e) {
+    if (e.name === DM.n) { // không bắn đạn: đập búa khi có người ở gần
+      const p = [...f.players.values()].find((o) => o !== e && o.hp > 0 && Math.hypot(o.x - e.x, o.y - e.y) < 150);
+      if (!p) return void (e.cd = 0.2);
+      const q = Math.atan2(p.y - e.y, p.x - e.x);
+      J(["lm", Math.round(e.x + Math.cos(q) * 70), Math.round(e.y + Math.sin(q) * 70), 100, 0.5, 0]);
+      ((e.cd = 1.8), J(["s", e.tank, e.id]));
+      return;
+    }
     for (const d of [-0.2, 0, 0.2]) lavaShot(e, e.turretDir + d, 290, bk(e).river ? 2 : 1);
     ((e.cd = 1.2), J(["s", e.tank, e.id]));
   }
@@ -8221,6 +8234,14 @@ Chưa tải được bảng xếp hạng.`;
     l.save();
     dot(0, 8, 46 + Math.sin(t * 4) * 4, "rgba(255,70,0,0.25)");
     l.scale(1.25, 1.25);
+    // nhận biết đang bước đi và lúc vung búa
+    if (Math.hypot(e.x - (e.px ?? e.x), e.y - (e.py ?? e.y)) > 0.2) e.walkT = t;
+    ((e.px = e.x), (e.py = e.y));
+    if ((e.recoil || 0) > (e.rc || 0)) e.swingT = t;
+    e.rc = e.recoil || 0;
+    const walk = t - (e.walkT || 0) < 0.15, u = (t - (e.swingT || 0)) / 0.8,
+      swing = u < 0.6 ? (-0.8 * u) / 0.6 : u < 1 ? -0.8 + (2.6 * (u - 0.6)) / 0.4 : 0;
+    walk && l.translate(0, -Math.abs(Math.cos(t * 7)) * 3);
     for (const m of [-1, 1]) { // cánh lửa vỗ
       l.save(); l.scale(m, 1); l.rotate(Math.sin(t * 4) * 0.12);
       path([[14, -28], [46, -68], [82, -62], [64, -46], [76, -30], [54, -28], [58, -8], [20, -10]], "rgba(255,80,0,0.75)");
@@ -8228,16 +8249,20 @@ Chưa tải được bảng xếp hạng.`;
     }
     for (const m of [-1, 1]) { // chân, tay, nắm đấm, sừng
       l.save(); l.scale(m, 1);
-      path([[5, 14], [22, 14], [28, 44], [10, 44]], "#2b1410");
+      const step = walk ? Math.sin(t * 7) * m : 0, lift = Math.max(0, step) * 10, dx = step * 5;
+      path([[5, 14], [22, 14], [28 + dx, 44 - lift], [10 + dx, 44 - lift]], "#2b1410");
       path([[20, -30], [40, -26], [50, -2 + m * sw], [36, 2 + m * sw], [18, -12]], "#3a1a12");
       dot(45, 9 + m * sw, 12, "#57200f"); dot(45, 9 + m * sw, 5, glow);
       path([[6, -50], [28, -66], [22, -48], [12, -42]], "#f5d0a9");
       l.restore();
     }
+    l.save();
+    l.translate(45, 9); l.rotate(swing); l.translate(-45, -9);
     path([[42, 20], [48, 20], [48, -46], [42, -46]], "#5c3a21"); // búa đá
     path([[28, -66], [62, -66], [62, -44], [28, -44]], "#4a4a52");
     dot(45, -55, 6, glow);
     dot(45, 9, 8, "#57200f");
+    l.restore();
     path([[-28, -32], [28, -32], [16, 18], [-16, 18]], "#43190f"); // thân
     path([[-9, -18], [0, -24], [9, -18], [0, -3]], glow);
     path([[-13, -54], [13, -54], [16, -38], [0, -28], [-16, -38]], "#3a1a12"); // đầu
